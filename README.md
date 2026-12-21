@@ -20,7 +20,7 @@ The agent picks one or both tools per question (hybrid search at the agent level
 
 ## Setup
 
-1. Import `workflow/ee-rag-bot.json` into n8n.
+1. Import [`CT CLM RAG Bot Pine.json`](CT%20CLM%20RAG%20Bot%20Pine.json) into n8n.
 2. Add an OpenAI-type credential to both embeddings nodes (I pointed its base URL at OpenRouter, `https://openrouter.ai/api/v1`, with an OpenRouter key) and an OpenRouter credential to the chat model.
 3. Add a Pinecone credential. Create a plain index (1,536 dimensions, cosine) through the Pinecone API, because the console now creates only schema indexes, which the n8n Pinecone node cannot write to.
 4. Create a second Pinecone index with full-text search for `keyword_search`, load the same documents, and replace `PASTE-HOST-HERE` and `YOUR_PINECONE_KEY` in the keyword_search node with your index host and key. (The extra "HTTP Request" node only creates the plain index; run it once, then ignore it.)

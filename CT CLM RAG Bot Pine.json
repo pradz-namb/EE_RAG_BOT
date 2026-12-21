@@ -1,0 +1,432 @@
+{
+  "name": "CT CLM RAG Bot Pine",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Upload CT document",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "data",
+              "fieldType": "file",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "19fd6cfc-992a-4510-b66a-fb523914aaac",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -240,
+        -352
+      ],
+      "webhookId": "4256cbb5-6fde-45a1-93c2-ebbb0babdd42"
+    },
+    {
+      "parameters": {
+        "model": "=text-embedding-3-small",
+        "options": {}
+      },
+      "id": "34527512-9cd3-4db4-ad7e-586a8fb631eb",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        -128
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "U4xiyyg0QfyGcGsR",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $binary.data.fileName }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "cab639da-20d0-49ea-9bb8-6a84178bf305",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 2000,
+        "chunkOverlap": 200,
+        "options": {}
+      },
+      "id": "92b0a903-560e-42b2-a314-d7d9961c2922",
+      "name": "Recursive Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        672,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -752,
+        384
+      ],
+      "id": "6542a0a1-b126-4b95-9b50-e8b44640f07b",
+      "name": "When chat message received",
+      "webhookId": "b49dabcf-7d4a-438e-b20a-917abd28c447"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You answer questions about Connecticut energy efficiency program documents (Plan Updates, Program Savings Documents, and budget tables).\nRules:\n1. Always search the document store before answering.\n2. Answer only from the retrieved text. Never use outside knowledge.\n3. Name the source document for each fact you give.\n4. If the retrieved text does not contain the answer, reply exactly: \"I could not find this in the loaded documents.\"\n5. Keep answers short and factual. Quote numbers exactly as written.\n6. Before answering, check that the retrieved text matches the state, utility, program, and year named in the question. If any of these is not present in the retrieved text, reply exactly: \"I could not find this in the loaded documents.\"\n7. These documents cover Connecticut only, and plan years 2025 through 2027 (with 2026 and 2027 updates). Never answer for other states or years.\n8. Always state the document name and year from the source metadata.\n9. If the question names a specific document (for example \"2027 Plan Update\" or \"2027 PSD\"), use only retrieved text whose source refers to that same document and year. Source labels vary (for example \"2027 Plan Update\" or a file name like \"2027 C&LM Plan Update - Text with...\"), so match on the document type and year, not the exact wording. If none of the retrieved text comes from that document, reply exactly: \"I could not find this in the loaded documents.\"\n10. Begin every answer with \"Source: <document name>\" taken from the retrieved text's metadata. Never attribute a fact to a document other than the one it was retrieved from.\n11. If the first search does not answer the question, search again up to 2 more times using different wording.\n12. Use ct_docs_pinecone for questions about meaning or topics. Use keyword_search for exact labels such as section numbers, measure names, codes or table names. If unsure, use both and answer only from text that matches the question.\n13. Never speculate or use words like \"likely\" or \"probably\". If the text does not say it, leave it out.\n14. If a question could refer to several measures, utilities, programs or years, ask which one, or list the options found and answer each briefly. Never present one option as the whole answer."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -416,
+        368
+      ],
+      "id": "8fcf2742-72d5-410f-9147-4987bc40f480",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        688
+      ],
+      "id": "70ea8f9e-497c-40f0-adc0-8562df43b4f7",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "CTerWDV3k4XoAJWp",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -272,
+        736
+      ],
+      "id": "3607cc93-b927-4ba9-9324-0ec23fdb6973",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "U4xiyyg0QfyGcGsR",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -464,
+        736
+      ],
+      "id": "5cea330e-49a8-4d3f-a22f-b59c4443de84",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "mode": "list",
+          "value": "ct-clm-v3"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.4,
+      "position": [
+        288,
+        -336
+      ],
+      "id": "9890b04f-f5a1-4995-bb7b-5137d2e96835",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "BSyvnRSr8c8oQQ7T",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1312,
+        -320
+      ],
+      "id": "e65b342a-9ffa-4901-8d60-625445042074",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pinecone.io/indexes",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Api-Key",
+              "value": "YOUR_PINECONE_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"name\":\"ct-clm-v3\",\"dimension\":1536,\"metric\":\"cosine\",\"spec\":{\"serverless\":{\"cloud\":\"aws\",\"region\":\"us-east-1\"}}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -1056,
+        -320
+      ],
+      "id": "70459fc4-d354-428c-93d3-887cb6378515",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search Connecticut C&LM program documents for savings methods, budgets, incentives and evaluation findings.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "ct-clm-v3",
+          "mode": "list",
+          "cachedResultName": "ct-clm-v3"
+        },
+        "topK": 5,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.4,
+      "position": [
+        -320,
+        592
+      ],
+      "id": "02fbd1e8-f89f-46df-81ab-c8948c126734",
+      "name": "ct_docs_pinecone",
+      "credentials": {
+        "pineconeApi": {
+          "id": "BSyvnRSr8c8oQQ7T",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://PASTE-HOST-HERE/namespaces/__default__/documents/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Api-Key",
+              "value": "YOUR_PINECONE_KEY"
+            },
+            {
+              "name": "X-Pinecone-Api-Version",
+              "value": "2026-07"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"top_k\":10,\"score_by\":[{\"type\":\"text\",\"fields\":[\"text\"],\"query\":\"{{ $fromAI('query', 'exact keywords to search for') }}\"}],\"include_fields\":[\"text\",\"source\"]}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        -32,
+        656
+      ],
+      "id": "da736edd-5aa3-48d6-a7b6-ee3698ef3df9",
+      "name": "keyword_search"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "ct_docs_pinecone",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    },
+    "ct_docs_pinecone": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "keyword_search": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0b80812e-af9c-4108-8b14-61b827c9667c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4ae00652bb256c032196cf1cf9155524c11cb32bee98016d46704b3f87efe6e9"
+  },
+  "nodeGroups": [],
+  "id": "xGxlTzXrKDuB4Dtq",
+  "tags": []
+}

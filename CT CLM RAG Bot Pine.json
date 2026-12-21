@@ -257,6 +257,7 @@
     },
     {
       "parameters": {
+        "toolDescription": "Exact keyword search. Use for section numbers, measure names, codes, program names and table names.",
         "method": "POST",
         "url": "https://PASTE-HOST-HERE/namespaces/__default__/documents/search",
         "sendHeaders": true,
